@@ -29,6 +29,12 @@ in {
     isNormalUser = true;
     extraGroups = [ "networkmanager" ];
   };
+  # The Bigscreen header imports org.kde.kdeconnect even without a paired phone.
+  programs.kdeconnect = { enable = true; openFirewall = false; };
+  environment.sessionVariables.QML_IMPORT_PATH = [
+    "${pkgs.kdePackages.kdeconnect-kde}/${pkgs.qt6.qtbase.qtQmlPrefix}"
+    "${pkgs.kdePackages.kirigami-addons}/${pkgs.qt6.qtbase.qtQmlPrefix}"
+  ];
   services.flatpak.enable = true;
   services.pipewire = { enable = true; pulse.enable = true; };
   hardware.graphics.enable = true;
