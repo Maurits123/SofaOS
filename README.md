@@ -4,6 +4,25 @@ A living room Linux system for an x86-64 computer connected to a TV over HDMI. T
 
 ![Windows preview of the SofaOS app store](docs/preview.png)
 
+## Boot the live TV environment on Windows
+
+![SofaOS booted into Plasma Bigscreen in QEMU](docs/home.png)
+
+The [verified development build](https://github.com/Maurits123/SofaOS/actions/runs/52150695972) reached this screen in a diskless QEMU VM. An earlier image lacked the KDE Connect module and failed at startup. Use run **52150695972** or a newer tested build. The [ISO artifact](https://github.com/Maurits123/SofaOS/actions/runs/52150695972/artifacts/17991643828) expires after seven days. Rebuild with **Actions → Check SofaOS → Run workflow → Build the live ISO**.
+
+1. Use Windows with WSL 2, Ubuntu, WSLg and nested virtualization. Verify that Ubuntu has a working `/dev/kvm`. On a new Ubuntu installation, run the following once, then start a new login session.
+
+   ```sh
+   sudo apt update
+   sudo apt install qemu-system-x86 qemu-system-gui
+   sudo usermod -aG kvm "$USER"
+   ```
+
+2. Extract `result/iso/sofaos-live-x86_64.iso` from the artifact and put the ISO beside `boot-tv.cmd`. Compare its SHA-256 with the archive's `SHA256SUMS` using `Get-FileHash .\sofaos-live-x86_64.iso` in PowerShell.
+3. Double-click **boot-tv.cmd**. Let the default boot entry start. Search for **SofaOS App Store** in Bigscreen. Use arrows, Enter and Escape. Closing the VM discards all changes.
+
+The launcher uses two virtual CPUs, 2304 MiB RAM, a virtual network adapter, and no disk or shared host folders. It is intended for navigation and basic testing. Larger Flatpak runtimes can exhaust writable memory. Use the persistent development VM for app installation tests. The launcher does not pass through audio or HDMI-CEC hardware.
+
 ## Try the app store on Windows
 
 Install Python 3.13, then double-click **preview.cmd**. The launcher creates a local virtual environment and installs PySide6 Essentials on first run. Preview changes are in memory. No Linux apps are installed on Windows.
@@ -52,6 +71,6 @@ The live session signs in as **viewer**. Select **SofaOS App Store** in Bigscree
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-The suite drives the Qt interface and checks the commands issued to Flatpak. The Linux-only test reads the actual user inventory and CLI options. It does not install apps. GitHub Actions evaluates the ISO and VM on main. A manual run with **Build the live ISO** selected also builds and uploads the image and checksum for seven days.
+The suite drives the Qt interface and checks the commands issued to Flatpak. The Linux-only test reads the actual user inventory and CLI options. It does not install apps. GitHub Actions evaluates the ISO and VM on main. A manual run with **Build the live ISO** selected also uploads the image and checksum, boots QEMU, and saves screenshots for seven days. Review the screenshots to confirm the shell rendered. A successful capture alone cannot diagnose a broken desktop.
 
 See [research, decisions and hardware test plan](docs/plan.md) for remaining work.
