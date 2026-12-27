@@ -21,10 +21,13 @@ jobs:
       - name: Check Qt interactions and Flatpak commands
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libegl1 libxkbcommon0 flatpak
+          sudo apt-get install -y libegl1 libxkbcommon0 flatpak gnupg
           python3 -m venv .venv
           .venv/bin/pip install -r requirements.txt
           QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
+      - name: Verify an isolated user Flathub remote and starter app metadata
+        if: inputs.image
+        run: SOFA_TEST_FLATHUB=1 .venv/bin/python -m unittest discover -s tests -p test_setup.py -k isolated_remote -v
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Evaluate the VM and ISO
         run: |
@@ -79,3 +82,32 @@ jobs:
             frames/*.png
             frames/console.log
             monitor.log
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the Windows preview offscreen
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+      - name: Check Windows ISO verification with a temporary file
+        shell: pwsh
+        run: |
+          $line = Select-String -Path boot-longhorn.cmd -Pattern '^set "run=(\d+)"'
+          $dir = "longhorn-" + $line.Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Path "$dir/result/iso" | Out-Null
+          $path = "$dir/result/iso/sofaos-live-x86_64.iso"
+          Set-Content $path "test image"
+          $hash = (Get-FileHash $path).Hash.ToLower()
+          Set-Content "$dir/SHA256SUMS" "$hash  sofaos-live-x86_64.iso" -Encoding ascii
+          & .\boot-longhorn.cmd --verify-only
+          if ($LASTEXITCODE -ne 0) { throw "Valid ISO rejected" }
+          Add-Content $path "changed"
+          & .\boot-longhorn.cmd --verify-only
+          if ($LASTEXITCODE -eq 0) { throw "Corrupt ISO accepted" }
+          exit 0

@@ -5,3 +5,4 @@ result
 result-*
 *.iso
 *.qcow2
+/longhorn-*/
