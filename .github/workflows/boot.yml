@@ -1,0 +1,59 @@
+name: Inspect live boot
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run ID of a successful SofaOS ISO build in this repository
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Download and verify the selected image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ inputs.run_id }}
+        run: |
+          [[ "$BUILD_ID" =~ ^[0-9]+$ ]]
+          gh run download "$BUILD_ID" -R "$GITHUB_REPOSITORY" -n sofaos-live-x86_64
+          iso=$(find . -name 'sofaos-live-x86_64.iso' -type f -print -quit)
+          test -n "$iso"
+          expected=$(cut -d' ' -f1 SHA256SUMS)
+          test "$(sha256sum "$iso" | cut -d' ' -f1)" = "$expected"
+          echo "ISO=$iso" >> "$GITHUB_ENV"
+      - name: Boot in a diskless VM and capture the display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 python3-pil acl
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          mkdir frames
+          {
+            for i in 1 2 3 4; do
+              sleep 25
+              echo "screendump frames/boot-$i.ppm"
+            done
+            echo quit
+          } | qemu-system-x86_64 -accel kvm -cpu host -smp 4 -m 6144 \
+            -vga virtio -cdrom "$ISO" -boot d -display none -nic none \
+            -no-reboot -serial file:frames/console.log -monitor stdio > monitor.log
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for i in range(1, 5):
+              path = Path(f"frames/boot-{i}.ppm")
+              Image.open(path).save(path.with_suffix(".png"))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: boot-review
+          retention-days: 7
+          path: |
+            frames/*.png
+            frames/console.log
+            monitor.log
