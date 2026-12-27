@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+upstream/
+result
+result-*
+*.iso
+*.qcow2
