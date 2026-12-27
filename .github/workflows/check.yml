@@ -111,3 +111,30 @@ jobs:
           & .\boot-longhorn.cmd --verify-only
           if ($LASTEXITCODE -eq 0) { throw "Corrupt ISO accepted" }
           exit 0
+  persistence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+      - name: Boot a disposable persistent VM offline and online
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y acl
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          sed 's|./os/persistent.nix|./os/persistent.nix ./tests/guest.nix|' default.nix > ci.nix
+          nix-build ci.nix -A vm -o result-vm > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          df -h /
+          export NIX_DISK_IMAGE="$RUNNER_TEMP/check.qcow2"
+          for phase in offline online reboot removed; do
+            export QEMU_NET_OPTS=
+            if [ "$phase" = offline ]; then export QEMU_NET_OPTS=restrict=on; fi
+            limit=180
+            if [ "$phase" = online ]; then limit=600; fi
+            echo "Booting $phase"
+            timeout "$limit" result-vm/bin/run-sofaos-vm -display none -serial file:"$PWD/$phase.log" || { tail -100 "$phase.log"; exit 1; }
+            grep SOFATEST "$phase.log" || true
+            grep -q "SOFATEST PASS $phase" "$phase.log" || { tail -100 "$phase.log"; exit 1; }
+          done
