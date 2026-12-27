@@ -29,11 +29,13 @@ class BackendTests(unittest.TestCase):
             Flatpak().apply("erase", APPS[1].package)
 
     @patch("catalog.subprocess.run")
-    def test_user_scoped_commands(self, run):
+    @patch("catalog.check_remote")
+    def test_user_scoped_commands(self, check, run):
         app = APPS[1].package
         run.return_value = subprocess.CompletedProcess([], 0, app + "\nother.app\n", "")
         backend = Flatpak()
         self.assertEqual(backend.apply("install", app), {app})
+        check.assert_called_once()
         backend.apply("update", app)
         backend.apply("remove", app)
         commands = [x.args[0] for x in run.call_args_list]

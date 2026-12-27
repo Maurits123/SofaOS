@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 import subprocess
 
+from flathub import REPO, check_remote, user_repo
+
 
 @dataclass(frozen=True)
 class App:
@@ -32,7 +34,6 @@ APPS = (
         "Set alarms and timers or check the time around the world.", "#5260ab", "clock"),
 )
 BY_ID = {app.package: app for app in APPS}
-REPO = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 
 class Flatpak:
@@ -52,21 +53,25 @@ class Flatpak:
     def installed(self):
         return set(self._call("list", "--app", "--columns=application").splitlines()) & BY_ID.keys()
 
+    def ensure_remote(self):
+        self._call("remote-add", "--if-not-exists", "flathub", REPO)
+        check_remote(user_repo())
+
     def apply(self, action, package):
         if package not in BY_ID or action not in ("install", "remove", "update"):
             raise ValueError("Unknown app or operation")
         if action == "install":
-            self._call("remote-add", "--if-not-exists", "flathub", REPO)
+            self.ensure_remote()
             self._call("install", "--noninteractive", "-y", "--app", "flathub", package)
         else:
             self._call("uninstall" if action == "remove" else "update",
                        "--noninteractive", "-y", "--app", package)
         return self.installed()
 
-    def launch(self, package):
+    def launch(self, package, *args):
         if package not in BY_ID:
             raise ValueError("Unknown app")
-        return subprocess.Popen(self.command("run", package), start_new_session=True)
+        return subprocess.Popen(self.command("run", package, *args), start_new_session=True)
 
 
 class Preview:
