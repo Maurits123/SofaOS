@@ -2,10 +2,20 @@
 let
   screen = pkgs.kdePackages.plasma-bigscreen;
   python = pkgs.python3.withPackages (p: [ p.pyside6 ]);
-  store = pkgs.writeShellScriptBin "sofa-store" ''
+  launcher = name: script: pkgs.writeShellScriptBin name ''
+    export PATH="${pkgs.gnupg}/bin:${pkgs.flatpak}/bin:$PATH"
     export QT_PLUGIN_PATH="${pkgs.qt6.qtbase}/${pkgs.qt6.qtbase.qtPluginPrefix}:${pkgs.qt6.qtwayland}/${pkgs.qt6.qtbase.qtPluginPrefix}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
-    exec ${python}/bin/python ${../store}/sofa.py --fullscreen "$@"
+    exec ${python}/bin/python ${../store}/${script} --fullscreen "$@"
   '';
+  store = launcher "sofa-store" "sofa.py";
+  home = launcher "sofa-home" "home.py";
+  homeEntry = pkgs.makeDesktopItem {
+    name = "sofa-home";
+    desktopName = "SofaOS Home";
+    exec = "${home}/bin/sofa-home";
+    icon = "go-home";
+    categories = [ "AudioVideo" ];
+  };
   entry = pkgs.makeDesktopItem {
     name = "sofa-store";
     desktopName = "SofaOS App Store";
@@ -14,6 +24,13 @@ let
     categories = [ "System" "PackageManager" ];
   };
 in {
+  environment.etc."xdg/autostart/sofa-home.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=SofaOS Home
+    Exec=${home}/bin/sofa-home --autostart
+    Terminal=false
+  '';
   networking.hostName = "sofaos";
   networking.networkmanager.enable = true;
   services.xserver.enable = true;
@@ -40,7 +57,7 @@ in {
   hardware.graphics.enable = true;
   hardware.bluetooth.enable = true;
   services.udev.packages = [ screen ];
-  environment.systemPackages = [ screen pkgs.libcec store entry ];
+  environment.systemPackages = [ screen pkgs.libcec store entry home homeEntry ];
   fonts.packages = [ pkgs.noto-fonts ];
   system.stateVersion = "26.11";
 }

@@ -25,6 +25,20 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install -r requirements.txt
           SOFA_TEST_FLATHUB=1 QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
+          QT_QPA_PLATFORM=offscreen .venv/bin/python - <<'PY'
+          import base64, sys
+          sys.path.insert(0, 'store')
+          from home import QApplication, Home, Preview
+          app = QApplication([])
+          home = Home(Preview())
+          home.resize(1280, 720)
+          for label in ('', 'YouTube TV', 'Settings'):
+              home.panel = label
+              home.grab().save('screen.png')
+              data = base64.b64encode(open('screen.png','rb').read()).decode()
+              for i in range(0,len(data),4000):
+                  print('SHOT'+str(len(label))+' '+data[i:i+4000])
+          PY
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Evaluate the VM and ISO
         run: |

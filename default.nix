@@ -16,6 +16,7 @@ in {
     image.baseName = lib.mkForce "sofaos-live-x86_64";
   })).isoImage;
   vm = (build {
+    imports = [ ./os/persistent.nix ];
     virtualisation.vmVariant.virtualisation = {
       memorySize = 6144;
       cores = 4;
