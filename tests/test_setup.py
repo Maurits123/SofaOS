@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "store"))
 from catalog import Flatpak, Preview
-from flathub import check_remote, user_repo
+from flathub import FINGERPRINT, URL, check_remote, user_repo
 from setup_apps import DEFAULTS, setup
 
 
@@ -64,6 +64,28 @@ class SetupTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "unverified"):
                 Flatpak().apply("install", DEFAULTS[0])
             self.assertEqual(call.call_count, 1)
+
+    @patch("flathub.subprocess.run")
+    def test_remote_policy(self, run):
+        config = self.state / "config"
+        good = ('[remote "flathub"]\nurl=' + URL +
+                '\ngpg-verify=true\ngpg-verify-summary=true\n')
+        for bad in (good.replace(URL, "https://example.org/repo/"),
+                    good.replace("gpg-verify=true", "gpg-verify=false"),
+                    good.replace("gpg-verify-summary=true", ""),
+                    good + "gpgkeypath=/tmp/keys\n", good + "xa.disable=true\n"):
+            with self.subTest(config=bad), self.assertRaises(RuntimeError):
+                config.write_text(bad, encoding="utf-8")
+                check_remote(self.state)
+        run.assert_not_called()
+        config.write_text(good, encoding="utf-8")
+        key = "pub::::::::::\nfpr:::::::::" + FINGERPRINT + ":\n"
+        for records in ("", key.replace(FINGERPRINT, "0"*40), key + key):
+            with self.subTest(records=records), self.assertRaises(RuntimeError):
+                run.return_value = subprocess.CompletedProcess([], 0, records, "")
+                check_remote(self.state)
+        run.return_value = subprocess.CompletedProcess([], 0, key, "")
+        check_remote(self.state)
 
     @unittest.skipUnless(os.environ.get("SOFA_TEST_FLATHUB") == "1" and shutil.which("flatpak"),
                          "Opt in to networked Flathub metadata verification")
