@@ -1,4 +1,5 @@
 """One-time app installation for the persistent viewer session."""
+from configparser import Error as ConfigError
 from datetime import datetime
 import os
 from pathlib import Path
@@ -40,7 +41,7 @@ def setup(backend, state=STATE, sleep=time.sleep):
                 # Never reconcile after success. Removing an app is a user choice.
                 (state / app).touch()
                 record(state, name + " ready")
-            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            except (OSError, ConfigError, RuntimeError, subprocess.SubprocessError) as error:
                 detail = " ".join(str(error).split())[:120]
                 record(state, name + " failed. " + detail)
         if all((state / app).exists() for app in DEFAULTS):
