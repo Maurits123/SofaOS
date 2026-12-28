@@ -5,16 +5,17 @@
     wantedBy = [ "multi-user.target" ];
     path = [ pkgs.util-linux pkgs.flatpak pkgs.systemd pkgs.gnugrep pkgs.coreutils ];
     script = ''
-      exec > /dev/ttyS0 2>&1
+      exec > /dev/ttyS1 2>&1
       state=/home/viewer/.local/state/sofaos
       log=$state/setup.log
       phase=$(cat /var/lib/boot-phase || echo offline)
       echo SOFATEST start "$phase"
-      trap 'echo SOFATEST diagnostic; tail -15 "$log" || true; journalctl -b --user-unit=sofa-setup.service -n 15 || true; systemctl poweroff --no-block' EXIT
+      trap 'echo SOFATEST diagnostic; tail -15 "$log" || true; journalctl -b --user-unit=sofa-setup.service -n 15 --no-pager || true; systemctl poweroff --no-block' EXIT
       for i in $(seq 1 105); do
-        if [ "$i" = 15 ]; then
+        echo SOFATEST poll "$i"
+        if [ "$i" = 3 ]; then
           systemctl --failed --no-pager || true
-          loginctl list-sessions || true
+          loginctl list-sessions --no-pager || true
           journalctl -b -u display-manager -u user@1000 -n 25 --no-pager || true
           journalctl -b --user-unit=sofa-setup.service -n 15 --no-pager || true
         fi
