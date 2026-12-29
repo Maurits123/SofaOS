@@ -1,4 +1,4 @@
-"""SofaOS TV store. All dimensions are relative to a 1280 x 720 display."""
+"""LonghornSofaOS TV store. All dimensions are relative to a 1280 x 720 display."""
 import argparse
 from datetime import datetime
 import sys
@@ -105,7 +105,7 @@ class Store(QWidget):
         self.job = None
         self.installed = set()
         self.ready = False
-        self.setWindowTitle("SofaOS   /   App store")
+        self.setWindowTitle("LonghornSofaOS   /   App store")
         self.resize(1152, 648)
         self.clock = QTimer(self)
         self.clock.timeout.connect(self.update)
@@ -239,7 +239,7 @@ class Store(QWidget):
         p.fillRect(QRectF(0, 0, 1280, 720), sky)
         for i, height in enumerate((17, 33, 25)):
             box(p, 65 + i*11, 62-height/2, 7, height, 3, MINT)
-        text(p, 108, 38, 220, 46, "SofaOS", 29, bold=True)
+        text(p, 108, 38, 350, 46, "LonghornSofaOS", 29, bold=True)
         text(p, 645, 40, 435, 44, "WINDOWS PREVIEW" if self.preview and sys.platform == "win32"
              else "PREVIEW" if self.preview else "FLATHUB", 16, MINT, True,
              Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)

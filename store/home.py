@@ -1,13 +1,16 @@
-"""Offline SofaOS home screen. Open the existing store in the same session."""
+"""Offline LonghornSofaOS home screen. Open the existing store in the same session."""
 import argparse
 from datetime import datetime
 import os
 from pathlib import Path
 import sys
+import subprocess
+import tempfile
 
 from PySide6.QtCore import QTimer, Qt, QRectF, QPointF
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QFileDialog, QWidget
+from tv_apps import import_project, installed
 
 from catalog import Flatpak, Preview
 from setup_apps import STATE
@@ -78,7 +81,11 @@ class Home(QWidget):
         self.selected = self.choice = 0
         self.panel = self.notice = ""
         self.store = None
-        self.setWindowTitle("SofaOS Home")
+        self.temporary_apps = None
+        self.library = None if self.preview else STATE / "tv-apps"
+        self.apps = installed(self.library) if self.library else []
+        self.app_index = 0
+        self.setWindowTitle("LonghornSofaOS Home")
         self.resize(1152, 648)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update)
@@ -98,7 +105,9 @@ class Home(QWidget):
         if self.panel in WEB:
             return ("Back", "Open in Firefox")
         if self.panel == "Settings":
-            return ("Back", "App Store", "Full screen" if not self.isFullScreen() else "Windowed")
+            return ("Back", "App Store", "TV apps", "Full screen" if not self.isFullScreen() else "Windowed")
+        if self.panel == "TV apps":
+            return ("Back", "Import folder", "Open") if self.apps else ("Back", "Import folder")
         if self.panel == "KDE":
             return ("Cancel", "Exit preview" if self.preview else "Return to KDE")
         return ("Back", "App Store")
@@ -132,6 +141,44 @@ class Home(QWidget):
             self.update()
         QTimer.singleShot(2500, check)
 
+    def import_tv_app(self):
+        folder = QFileDialog.getExistingDirectory(self, "Select a trusted TV web app folder")
+        if not folder:
+            return
+        if self.library is None:
+            self.temporary_apps = tempfile.TemporaryDirectory()
+            self.library = Path(self.temporary_apps.name)
+            QApplication.instance().aboutToQuit.connect(self.temporary_apps.cleanup)
+        try:
+            self.apps.append(import_project(Path(folder), self.library))
+        except (OSError, ValueError) as error:
+            self.notice = str(error)
+            return
+        self.app_index = len(self.apps) - 1
+        self.choice = 2
+        self.notice = "Imported " + self.apps[self.app_index][0]
+
+    def open_tv_app(self):
+        name, entry = self.apps[self.app_index]
+        root = entry.relative_to(self.library).parts[0]
+        command = [sys.executable, str(Path(__file__).with_name("tv_player.py")),
+                   str(self.library / root), str(entry)]
+        if self.isFullScreen():
+            command.append("--fullscreen")
+        try:
+            player = subprocess.Popen(command)
+        except OSError as error:
+            self.notice = str(error)
+            return
+        self.notice = name + "   /   Back or Escape to return"
+        def check_player():
+            if player.poll() is None:
+                QTimer.singleShot(500, check_player)
+            else:
+                self.notice = "Could not open " + name if player.returncode else ""
+                self.update()
+        QTimer.singleShot(500, check_player)
+
     def toggle(self):
         self.showNormal() if self.isFullScreen() else self.showFullScreen()
 
@@ -139,6 +186,16 @@ class Home(QWidget):
         if self.panel:
             action = self.options()[self.choice]
             panel, self.panel = self.panel, ""
+            if action in ("TV apps", "Import folder", "Open"):
+                self.panel = "TV apps"
+                self.notice = ""
+                if action == "TV apps":
+                    self.choice = 0
+                elif action == "Import folder":
+                    self.import_tv_app()
+                else:
+                    self.open_tv_app()
+                return
             if action == "Open in Firefox":
                 self.open_app("Firefox", WEB[panel])
             elif action == "App Store":
@@ -170,6 +227,11 @@ class Home(QWidget):
         elif key == KEY.Key_F11:
             self.toggle()
         elif self.panel:
+            if self.panel == "TV apps" and self.apps and key in (KEY.Key_Up, KEY.Key_Down):
+                step = 1 if key == KEY.Key_Down else -1
+                self.app_index = (self.app_index + step) % len(self.apps)
+                self.choice = 2
+                self.notice = ""
             step = {KEY.Key_Right: 1, KEY.Key_Left: -1}.get(key, 0)
             self.choice = max(0, min(self.choice + step, len(self.options()) - 1))
         else:
@@ -190,18 +252,15 @@ class Home(QWidget):
         p.scale(scale, scale)
         for i, height in enumerate((12, 23, 31, 20)):
             box(p, 50+i*8, 40-height/2, 5, height, 2, GOLD)
-        text(p, 91, 13, 230, 52, "SofaOS", 29, CREAM, True)
+        text(p, 91, 13, 335, 52, "LonghornSofaOS", 29, CREAM, True)
         mode = "PREVIEW" if self.preview else "HOME"
-        text(p, 225, 15, 220, 52, "/   " + mode, 16, MUTED, True)
+        text(p, 345, 15, 220, 52, "/   " + mode, 16, MUTED, True)
         text(p, 700, 15, 532, 50, datetime.now().strftime("%a, %b %d     %I:%M %p"),
              21, CREAM, True, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         if self.panel:
             self.draw_panel(p)
         else:
             landscape(p)
-            text(p, 89, 110, 500, 34, "★    L O N G H O R N    E D I T I O N", 17, CREAM, True)
-            text(p, 85, 141, 605, 90, "Welcome home", 64, CREAM, True)
-            text(p, 90, 229, 575, 38, "Choose a TV guide or open an app.", 24, CREAM)
             for i, label in enumerate(TILES):
                 x, y = 48 + i%4*300, 327 + i//4*157
                 focus = self.selected == i
@@ -224,14 +283,22 @@ class Home(QWidget):
         if title in WEB:
             lines = ["01   Press Home on the Samsung remote.",
                      "02   In Smart Hub, open " + title + " if available.",
-                     "03   To return, choose Sources or Connected Devices → SofaOS HDMI.",
+                     "03   To return, choose Sources or Connected Devices → LonghornSofaOS HDMI.",
                      "Firefox fallback   /   Close its window with Alt+F4 to come back.",
                      "Playback and quality vary. A keyboard or mouse may be needed."]
             title += "   /   Samsung TV guide"
         elif title == "KDE":
             lines = (["Close the preview and reset simulated app changes?"] if self.preview else
-                     ["Leave SofaOS Home for Plasma Bigscreen?",
-                      "To return, open SofaOS Home or press Alt+F2 and run sofa-home."])
+                     ["Leave LonghornSofaOS Home for Plasma Bigscreen?",
+                      "To return, open LonghornSofaOS Home or press Alt+F2 and run sofa-home."])
+        elif title == "TV apps":
+            lines = ["Import a trusted web app folder with config.xml or index.html.",
+                     "Imports last until exit." if self.preview else
+                     "Imports saved for this user." if Path("/etc/sofaos/persistent").exists() else
+                     "Live sessions reset at shutdown."]
+            if self.apps:
+                lines += ["Up / Down to choose an app",
+                          f"{self.app_index + 1} of {len(self.apps)}   {self.apps[self.app_index][0]}"]
         elif title == "Settings":
             title = "Settings   /   App setup"
             lines = self.log() + ["Manage apps in App Store. Use KDE for network, display and audio."]
@@ -245,10 +312,12 @@ class Home(QWidget):
             p.setPen(QColor(GOLD if i == 0 else CREAM))
             p.drawText(QRectF(93, 202+i*56, 1090, 52), LEFT,
                        p.fontMetrics().elidedText("> " + line, Qt.TextElideMode.ElideRight, 1085))
+        width = 255 if len(self.options()) == 4 else 305
         for i, name in enumerate(self.options()):
             active = self.choice == i
-            box(p, 90+327*i, 516, 305, 74, 12, CREAM if active else "#433832")
-            text(p, 90+327*i, 516, 305, 74, name, 25, INK if active else CREAM, True, CENTER)
+            x = 90 + (width + 22) * i
+            box(p, x, 516, width, 74, 12, CREAM if active else "#433832")
+            text(p, x, 516, width, 74, name, 25, INK if active else CREAM, True, CENTER)
 
 
 if __name__ == "__main__":

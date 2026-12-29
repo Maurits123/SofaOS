@@ -1,12 +1,14 @@
-# SofaOS
+# LonghornSofaOS
 
-A Linux home screen for an x86-64 computer connected to a Samsung TV over HDMI. The TV keeps its firmware, Smart Hub and native streaming apps. SofaOS runs on NixOS and KDE Plasma Bigscreen.
+A Linux home screen for an x86-64 computer connected to a Samsung TV over HDMI. The TV keeps its firmware, Smart Hub and native streaming apps. LonghornSofaOS runs on NixOS and KDE Plasma Bigscreen.
 
-![SofaOS Home with the Longhorn sunset and eight tiles](docs/launcher.png)
+![LonghornSofaOS Home with Texas football artwork and eight tiles](docs/launcher.png)
 
 ## Try it on Windows
 
-Install Python 3.13 and double-click **preview.cmd**. It creates a virtual environment and installs PySide6 Essentials on first use. The preview simulates the store in memory. It never installs Linux apps, opens streaming sites or changes the TV. Open **App Store** and try **Jellyfin → Install → Right → Confirm**. Back returns to Home. Exiting the preview resets the store.
+Install Python 3.13 and double-click **preview.cmd**. It creates a virtual environment and installs PySide6 Essentials and pywebview on first use. The preview simulates the store in memory. The store preview simulates app launches and installation. Open **App Store** and try **Jellyfin → Install → Right → Confirm**. Back returns to Home. Exiting the preview resets the store.
+
+Use **Settings ? TV apps ? Import folder** to copy a trusted web app project with a local HTML entry specified by `config.xml` or `index.html`. Choose **Open** to run it. The importer adapts the standard Tizen exit call and reports detected Samsung APIs that require manual porting. Preview imports last until exit. Persistent Linux installations save imports for the viewer.
 
 | Control | Action |
 | --- | --- |
@@ -16,25 +18,25 @@ Install Python 3.13 and double-click **preview.cmd**. It creates a virtual envir
 | R in App Store | Refresh the installed app list |
 | F11 | Toggle full screen |
 
-On Linux, Home starts at graphical login for **viewer**. **KDE → Return to KDE** closes Home. Reopen it from **SofaOS Home** or press Alt+F2 and run `sofa-home`. The standalone App Store is still available as `sofa-store`.
+On Linux, Home starts at graphical login for **viewer**. **KDE → Return to KDE** closes Home. Reopen it from **LonghornSofaOS Home** or press Alt+F2 and run `sofa-home`. The standalone App Store is still available as `sofa-store`.
 
 ## Watch Netflix or YouTube TV
 
 For picture quality, try the TV's own app first. The two Samsung TV tiles display instructions. They do not control the television.
 
 1. On the Samsung remote press **Home** and open the service in Smart Hub if available.
-2. To return, use **Source** or **Home → Connected Devices** and select the HDMI port connected to the SofaOS computer. Labels vary across models.
-3. For the web fallback, select a service in SofaOS, then **Right → Open in Firefox**. Close that window with Alt+F4 to return. You may need a keyboard and pointer.
+2. To return, use **Source** or **Home → Connected Devices** and select the HDMI port connected to the LonghornSofaOS computer. Labels vary across models.
+3. For the web fallback, select a service in LonghornSofaOS, then **Right → Open in Firefox**. Close that window with Alt+F4 to return. You may need a keyboard and pointer.
 
 Subscription playback needs a signed-in test on your equipment. Browser support, DRM, service plan and device capabilities can affect playback. Firefox shortcuts carry no guarantee of playback, 4K, HDR, surround sound or remote control. See [Samsung input selection](https://www.samsung.com/us/support/answer/ANS10003978/), [Netflix browser support](https://help.netflix.com/en/node/30081), [YouTube TV devices](https://support.google.com/youtubetv/answer/7129767) and [4K Plus](https://support.google.com/youtubetv/answer/10383365).
 
 ## Boot a live image on Windows
 
-[Build 52156749589](https://github.com/Maurits123/SofaOS/actions/runs/52156749589) reached the Longhorn home screen in diskless QEMU with networking disabled. The [ISO artifact](https://github.com/Maurits123/SofaOS/actions/runs/52156749589/artifacts/17994848924) expires on January 3, 2027. The previous Bigscreen-only build was 52150695972.
+[Build 52156749589](https://github.com/Maurits123/SofaOS/actions/runs/52156749589) reached the Longhorn home screen in diskless QEMU with networking disabled. The [ISO artifact](https://github.com/Maurits123/SofaOS/actions/runs/52156749589/artifacts/17994848924) expires on January 3, 2027. Rebuild the ISO from this branch to include the new branding, football artwork and TV app importer.
 
 ![Longhorn home screen captured in the booted live guest](docs/live-longhorn.png)
 
-**Separate test boot** — With Ubuntu WSLg and KVM configured as below, double-click **boot-longhorn.cmd**. An authenticated GitHub CLI can download the reviewed build automatically. Alternatively, extract the artifact into `longhorn-52156749589` beside the launcher. The launcher checks the extracted ISO against the included checksum, then opens a new diskless guest. Your previous image and any running guest stay in place. For later reviewed builds update the run number at the top of the launcher.
+**Earlier Longhorn build** — With Ubuntu WSLg and KVM configured as below, double-click **boot-longhorn.cmd**. An authenticated GitHub CLI can download the reviewed build automatically. Alternatively, extract the artifact into `longhorn-52156749589` beside the launcher. The launcher checks the extracted ISO against the included checksum, then opens a new diskless guest. Your previous image and any running guest stay in place. For later reviewed builds update the run number at the top of the launcher.
 
 1. Install WSL 2 with Ubuntu, WSLg and nested virtualization. In Ubuntu run the commands below, start a new login session and confirm your account can read and write `/dev/kvm`.
 

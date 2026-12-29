@@ -3,7 +3,7 @@
 {
   environment.etc."sofaos/persistent".text = "viewer\n";
   systemd.user.services.sofa-setup = {
-    description = "Install the viewer's initial SofaOS applications";
+    description = "Install the viewer's initial LonghornSofaOS applications";
     wantedBy = [ "default.target" ];
     unitConfig.ConditionUser = "viewer";
     path = [ pkgs.flatpak pkgs.gnupg ];

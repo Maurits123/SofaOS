@@ -11,14 +11,14 @@ let
   home = launcher "sofa-home" "home.py";
   homeEntry = pkgs.makeDesktopItem {
     name = "sofa-home";
-    desktopName = "SofaOS Home";
+    desktopName = "LonghornSofaOS Home";
     exec = "${home}/bin/sofa-home";
     icon = "go-home";
     categories = [ "AudioVideo" ];
   };
   entry = pkgs.makeDesktopItem {
     name = "sofa-store";
-    desktopName = "SofaOS App Store";
+    desktopName = "LonghornSofaOS App Store";
     exec = "${store}/bin/sofa-store";
     icon = "system-software-install";
     categories = [ "System" "PackageManager" ];
@@ -27,7 +27,7 @@ in {
   environment.etc."xdg/autostart/sofa-home.desktop".text = ''
     [Desktop Entry]
     Type=Application
-    Name=SofaOS Home
+    Name=LonghornSofaOS Home
     Exec=${home}/bin/sofa-home --autostart
     Terminal=false
   '';

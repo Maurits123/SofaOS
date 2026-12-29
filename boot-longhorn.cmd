@@ -7,9 +7,11 @@ set "build=longhorn-%run%"
 set "iso=result\iso\sofaos-live-x86_64.iso"
 if exist "%build%\%iso%" goto verify
 if /i "%~1"=="--verify-only" exit /b 1
-where gh.exe >nul 2>&1 || goto manual
+set "gh=gh.exe"
+where gh.exe >nul 2>&1 || set "gh=%~dp0..\upstream\gh\bin\gh.exe"
+if not exist "%~dp0..\upstream\gh\bin\gh.exe" where gh.exe >nul 2>&1 || goto manual
 echo Downloading the SofaOS Longhorn test build to %build% ...
-gh.exe run download %run% --repo Maurits123/SofaOS --name sofaos-live-x86_64 --dir "%build%" || goto manual
+"%gh%" run download %run% --repo Maurits123/SofaOS --name sofaos-live-x86_64 --dir "%build%" || goto manual
 :verify
 cd /d "%build%" || goto failed
 echo Checking the extracted ISO against SHA256SUMS ...
